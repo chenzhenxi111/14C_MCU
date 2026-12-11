@@ -29,3 +29,11 @@ source "$BSP_DIR/board/Kconfig"
 source "$BSP_DIR/drivers/Kconfig"
 source "$BSP_DIR/../common/tests/Kconfig"
 source "$RTT_DIR/applications/Kconfig"
+
+config RT_USING_MCU_UART_TX_TIMEOUT
+    bool "Bound UART0 console TX wait to 2000 ms"
+    depends on SOC_RV1103B
+    default n
+    help
+        Bypass further MCU UART0 console output after a FIFO wait timeout.
+        Uses the hardware system timer; no diagnostic RAM or logging.

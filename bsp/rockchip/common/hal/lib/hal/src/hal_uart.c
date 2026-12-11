@@ -30,6 +30,32 @@
 /********************* Private Variable Definition ***************************/
 
 /********************* Private Function Definition ***************************/
+#ifdef RT_USING_MCU_UART_TX_TIMEOUT
+#if !defined(SYS_TIMER) || !defined(HAL_TIMER_MODULE_ENABLED)
+#error "UART timeout requires the hardware system timer"
+#endif
+#define UART0_TX_TIMEOUT_COUNTS ((PLL_INPUT_OSC_RATE / 1000U) * 2000U)
+static volatile uint32_t uart0_tx_abandon;
+
+/* Once console TX stalls for 2 seconds, let fast boot continue without it. */
+static int UART0_WaitTxReady(struct UART_REG *pReg)
+{
+    uint32_t start = (uint32_t)HAL_GetSysTimerCount();
+    uint32_t polls = 0;
+
+    for (;;) {
+        if (uart0_tx_abandon) return 0;
+        if (pReg->USR & UART_USR_TX_FIFO_NOT_FULL) return 1;
+        if ((++polls & 255U) == 0 &&
+            (uint32_t)((uint32_t)HAL_GetSysTimerCount() - start) >=
+            UART0_TX_TIMEOUT_COUNTS) {
+            uart0_tx_abandon = 1;
+            return 0;
+        }
+    }
+}
+#endif
+
 static void UART_EnableDLAB(struct UART_REG *pReg)
 {
     pReg->LCR |= UART_LCR_DLAB;
@@ -246,6 +272,15 @@ void HAL_UART_SerialOutChar(struct UART_REG *pReg, char c)
 {
     HAL_ASSERT(IS_UART_INSTANCE(pReg));
 
+#ifdef RT_USING_MCU_UART_TX_TIMEOUT
+    if (pReg == UART0) {
+        if (uart0_tx_abandon) return;
+        if (!(pReg->USR & UART_USR_TX_FIFO_NOT_FULL) &&
+            !UART0_WaitTxReady(pReg)) return;
+        pReg->THR = (uint32_t)c;
+        return;
+    }
+#endif
     while (!(pReg->USR & UART_USR_TX_FIFO_NOT_FULL)) {
         ;
     }
