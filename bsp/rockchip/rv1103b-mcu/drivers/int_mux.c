@@ -53,10 +53,11 @@ rt_uint32_t rt_hw_interrupt_get_active(void)
         for (n = 0; n < 32; n++)
         {
             if (((int_reg >> n) & 0x1) == 0x1)
+            {
+                cause = i * 32 + n;
                 break;
+            }
         }
-
-        cause = i * 32 + n;
     }
 
     return cause;

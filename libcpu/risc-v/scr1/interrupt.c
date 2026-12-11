@@ -118,6 +118,11 @@ static void m_ext_irq_handle(void)
     /* Any value can be written in IPIC_SOI to start process */
     write_csr_ipic(IPIC_SOI, 0x0);
     irq = rt_hw_interrupt_get_active();
+    if (irq >= MAX_HANDLERS)
+    {
+        write_csr_ipic(IPIC_EOI, 0x0);
+        return;
+    }
     rt_hw_interrupt_mask(irq);
     /* get interrupt service routine */
     isr_func = irq_desc[irq].handler;

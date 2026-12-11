@@ -29,7 +29,7 @@ tools/kconfig-frontends/kconfig-mconf
 packages
 cconfig.h
 GPUCache
-bsp/rockchip/common/hal
+#bsp/rockchip/common/hal
 bsp/rockchip/*/documents/html
 bsp/rockchip/*/documents/latex
 bsp/rockchip/*/auto_version.h
